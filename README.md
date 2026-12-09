@@ -16,6 +16,7 @@ This sequence also runs the module's unit tests.
 
 ```bash
 $ ./configure
+$ make
 $ make check
 $ sudo make install
 ```
