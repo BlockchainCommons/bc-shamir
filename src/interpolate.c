@@ -9,6 +9,7 @@
 
 #include "interpolate.h"
 #include "hazmat.h"
+#include "shamir.h"
 #include "shamir-constants.h"
 
 #if defined(ARDUINO) || defined(__EMSCRIPTEN__)
@@ -22,7 +23,7 @@
 * defined byt the x coordinates xc at the value x.
 *
 * inputs: values: pointer to an array to write the values
-*         n: number of points - length of the xc array, 0 < n <= 32
+*         n: number of points - length of the xc array, 0 < n <= SHAMIR_MAX_SHARE_COUNT
 *         xc: array of x components to use as interpolating points
 *         x: x coordinate to evaluate lagrange polynomials at
 *
@@ -119,7 +120,9 @@ hazmat_lagrange_basis(uint8_t *values,
 * returns: on success, the number of bytes written to result
 *          on failure, a negative error code
 *
-* inputs: n: number of points to interpolate
+* inputs: n: number of points to interpolate; must satisfy
+*         0 < n <= 16 (SHAMIR_MAX_SHARE_COUNT) or
+*         SHAMIR_ERROR_INTERPOLATION_FAILURE is returned
 *         xi: x coordinates for points (array of length n)
 *         yl: length of y coordinate arrays
 *         yij: array of n pointers to arrays of length yl
@@ -134,6 +137,16 @@ int16_t interpolate(
     uint8_t x,           // x coordinate to interpolate
     uint8_t* result      // space for yl bytes of results
 ) {
+    // Security fix: the Lagrange basis uses a fixed 48-byte scratch
+    // rotation buffer that requires n <= SHAMIR_MAX_SHARE_COUNT (16).
+    // All internal callers (split_secret/recover_secret) already validate
+    // this; enforce it here too because this function is externally
+    // visible. (Previously n >= 18 read out of bounds and n >= 25 wrote
+    // out of bounds.)
+    if(n == 0 || n > SHAMIR_MAX_SHARE_COUNT) {
+        return SHAMIR_ERROR_INTERPOLATION_FAILURE;
+    }
+
     // The hazmat gf256 implementation needs the y-coordinate data
     // to be in 32-byte blocks
     uint8_t *y[n];

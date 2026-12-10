@@ -23,7 +23,9 @@
  * returns: on success, the number of bytes written to result
  *          on failure, a negative error code
  *
- * inputs: n: number of points to interpolate
+ * inputs: n: number of points to interpolate; must satisfy
+ *         0 < n <= 16 (SHAMIR_MAX_SHARE_COUNT) or
+ *         SHAMIR_ERROR_INTERPOLATION_FAILURE is returned
  *         xi: x coordinates for points (array of length n)
  *         yl: length of y coordinate arrays
  *         yij: array of n pointers to arrays of length yl

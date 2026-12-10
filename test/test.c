@@ -10,6 +10,7 @@
 #include <assert.h>
 
 #include "../src/bc-shamir.h"
+#include "../src/interpolate.h"  // internal; included here to regression-test its bounds check
 #include "test-utils.h"
 
 static size_t _test_split_secret(const char* secret, uint8_t threshold, uint8_t share_count, char** output_shares) {
@@ -81,7 +82,24 @@ static void test_shamir() {
   _test_shamir("204188bfa6b440a1bdfd6753ff55a8241e07af5c5be943db917e3efabc184b1a", 2, 7, (uint8_t[]){3, 4});
 }
 
+// Regression: interpolate() must reject out-of-range n instead of
+// overrunning its internal fixed-size scratch buffers (out-of-bounds
+// stack read for n >= 18, write for n >= 25).
+static void test_regression_interpolate_bounds() {
+  uint8_t xi[26];
+  uint8_t blocks[26][16];
+  const uint8_t* y[26];
+  for(int i = 0; i < 26; i++) { memset(blocks[i], i, 16); xi[i] = i; y[i] = blocks[i]; }
+  uint8_t result[16];
+  assert(interpolate(0, xi, 16, y, 0, result) == SHAMIR_ERROR_INTERPOLATION_FAILURE);
+  assert(interpolate(17, xi, 16, y, 0, result) == SHAMIR_ERROR_INTERPOLATION_FAILURE);
+  assert(interpolate(26, xi, 16, y, 0, result) == SHAMIR_ERROR_INTERPOLATION_FAILURE);
+  // boundary: n == 16 still interpolates
+  assert(interpolate(16, xi, 16, y, 0, result) == 16);
+}
+
 int main() {
   test_hex();
   test_shamir();
+  test_regression_interpolate_bounds();
 }
