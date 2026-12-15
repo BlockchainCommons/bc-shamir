@@ -27,7 +27,9 @@
  *         0 < n <= 16 (SHAMIR_MAX_SHARE_COUNT) or
  *         SHAMIR_ERROR_INTERPOLATION_FAILURE is returned
  *         xi: x coordinates for points (array of length n)
- *         yl: length of y coordinate arrays
+ *         yl: length of y coordinate arrays; must satisfy
+ *         yl <= 32 (SHAMIR_MAX_SECRET_SIZE) or
+ *         SHAMIR_ERROR_INTERPOLATION_FAILURE is returned
  *         yij: array of n pointers to arrays of length yl
  *         x: coordinate to interpolate at
  *         result: space for yl bytes of interpolate data

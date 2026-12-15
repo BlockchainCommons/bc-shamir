@@ -98,8 +98,24 @@ static void test_regression_interpolate_bounds() {
   assert(interpolate(16, xi, 16, y, 0, result) == 16);
 }
 
+// Regression: interpolate() must reject a y length above 32 bytes
+// instead of copying it into its 32-byte internal blocks (out-of-bounds
+// stack write) and out of its 32-byte result buffer (out-of-bounds read).
+static void test_regression_interpolate_length() {
+  uint8_t xi[2] = {0, 1};
+  uint8_t blocks[2][64];
+  const uint8_t* y[2] = {blocks[0], blocks[1]};
+  memset(blocks, 0x5a, sizeof(blocks));
+  uint8_t result[64];
+  assert(interpolate(2, xi, 33, y, 255, result) == SHAMIR_ERROR_INTERPOLATION_FAILURE);
+  assert(interpolate(2, xi, 64, y, 255, result) == SHAMIR_ERROR_INTERPOLATION_FAILURE);
+  // boundary: yl == 32 still interpolates
+  assert(interpolate(2, xi, 32, y, 255, result) == 32);
+}
+
 int main() {
   test_hex();
   test_shamir();
   test_regression_interpolate_bounds();
+  test_regression_interpolate_length();
 }
