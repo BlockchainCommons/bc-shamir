@@ -21,6 +21,14 @@ $ make check
 $ sudo make install
 ```
 
+If you have previously installed a version prior to 0.4.2, we also suggest:
+
+```bash
+rm -f $(includedir)/interpolate.h
+rm -f $(includedir)/hazmat.h
+```
+
+0.4.1 stopped installing these two internal headers, but an upgrade will leave them in place and we didn't find it appropriate to delete them ourselves in the Makefile.
 ## Usage Instructions
 
 1. Link against `libbc-shamir.a` and `libbc-crypto-base.a`.
