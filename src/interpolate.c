@@ -124,7 +124,9 @@ hazmat_lagrange_basis(uint8_t *values,
 *         0 < n <= 16 (SHAMIR_MAX_SHARE_COUNT) or
 *         SHAMIR_ERROR_INTERPOLATION_FAILURE is returned
 *         xi: x coordinates for points (array of length n)
-*         yl: length of y coordinate arrays
+*         yl: length of y coordinate arrays; must satisfy
+*         yl <= 32 (SHAMIR_MAX_SECRET_SIZE) or
+*         SHAMIR_ERROR_INTERPOLATION_FAILURE is returned
 *         yij: array of n pointers to arrays of length yl
 *         x: coordinate to interpolate at
 *         result: space for yl bytes of interpolate data
@@ -144,6 +146,14 @@ int16_t interpolate(
     // visible. (Previously n >= 18 read out of bounds and n >= 25 wrote
     // out of bounds.)
     if(n == 0 || n > SHAMIR_MAX_SHARE_COUNT) {
+        return SHAMIR_ERROR_INTERPOLATION_FAILURE;
+    }
+    // Security fix: each y array is copied into a 32-byte
+    // (SHAMIR_MAX_SECRET_SIZE) block of a stack buffer, and the result is
+    // copied out of a 32-byte buffer, so yl > 32 wrote and read past them.
+    // split_secret/recover_secret already reject secrets longer than 32
+    // bytes; enforce it here too for direct callers.
+    if(yl > SHAMIR_MAX_SECRET_SIZE) {
         return SHAMIR_ERROR_INTERPOLATION_FAILURE;
     }
 
